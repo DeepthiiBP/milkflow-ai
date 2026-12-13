@@ -277,6 +277,82 @@ const staffIds = new Set(
         )}
       </section>
 
+     
+     <section className="rounded-xl border bg-card p-4">
+       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+         <div>
+           <h2 className="text-lg font-semibold">Monthly household bills</h2>
+           <p className="text-sm text-muted-foreground">
+             {new Date().toLocaleDateString("en-IN", {
+               month: "long",
+               year: "numeric",
+               timeZone: "Asia/Kolkata",
+             })}
+           </p>
+         </div>
+         <span className="rounded-full bg-secondary px-3 py-1 text-sm font-medium">
+           ₹56 / litre
+         </span>
+       </div>
+     
+       <div className="overflow-x-auto">
+         <Table>
+           <TableHeader>
+             <TableRow>
+               <TableHead>Household</TableHead>
+               <TableHead>Delivery days</TableHead>
+               <TableHead>Litres</TableHead>
+               <TableHead>Monthly bill</TableHead>
+             </TableRow>
+           </TableHeader>
+           <TableBody>
+             {households.map((h) => {
+               const records = delivered.filter(
+                 (d) => d.household_id === h.id
+               );
+               const householdLitres = records.reduce(
+                 (sum, d) => sum + Number(d.litres),
+                 0
+               );
+               const amount = householdLitres * PRICE_PER_LITRE;
+     
+               return (
+                 <TableRow key={h.id}>
+                   <TableCell>
+                     <div className="font-medium">{h.name}</div>
+                     <div className="text-xs text-muted-foreground">
+                       {h.area}
+                     </div>
+                   </TableCell>
+                   <TableCell>{records.length}</TableCell>
+                   <TableCell>{householdLitres} L</TableCell>
+                   <TableCell className="font-semibold">
+                     {formatINR(amount)}
+                   </TableCell>
+                 </TableRow>
+               );
+             })}
+           </TableBody>
+         </Table>
+       </div>
+     
+       <div className="mt-4 flex flex-wrap justify-between gap-3 rounded-lg bg-secondary/50 p-4">
+           <div>
+             <p className="text-sm text-muted-foreground">
+               Total monthly litres
+             </p>
+             <p className="text-xl font-bold">{litres} L</p>
+           </div>
+           <div>
+             <p className="text-sm text-muted-foreground">
+               Total monthly revenue
+             </p>
+             <p className="text-xl font-bold">{formatINR(revenue)}</p>
+           </div>
+         </div>
+       </section>
+
+
       <section className="rounded-xl border bg-card p-4">
         <h2 className="mb-3 font-semibold">This month's delivery records</h2>
         <div className="grid grid-cols-2 gap-3">
