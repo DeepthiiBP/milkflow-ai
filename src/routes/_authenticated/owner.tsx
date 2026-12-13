@@ -35,6 +35,7 @@ export const Route = createFileRoute("/_authenticated/owner")({
 function OwnerView({ name }: { name: string }) {
   const qc = useQueryClient();
   const [selections, setSelections] = useState<Record<string, string>>({});
+  const [staffSelections, setStaffSelections] = useState<Record<string, string>>({});
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["owner-dashboard"],
@@ -58,13 +59,18 @@ function OwnerView({ name }: { name: string }) {
       if (rError) throw rError;
 
       const customerIds = new Set(
-        (roles ?? []).filter((r) => r.role === "customer").map((r) => r.user_id)
-      );
+  (roles ?? []).filter((r) => r.role === "customer").map((r) => r.user_id)
+);
+
+const staffIds = new Set(
+  (roles ?? []).filter((r) => r.role === "staff").map((r) => r.user_id)
+);
 
       return {
         households: households ?? [],
         deliveries: deliveries ?? [],
         customers: (profiles ?? []).filter((p) => customerIds.has(p.id)),
+        staff: (profiles ?? []).filter((p) => staffIds.has(p.id)),
       };
     },
   });
@@ -85,6 +91,26 @@ function OwnerView({ name }: { name: string }) {
     },
     onError: (e) => toast.error(e.message),
   });
+
+ const assignStaffMutation = useMutation({
+  mutationFn: async ({ householdId, staffId }: {
+    householdId: string;
+    staffId: string;
+  }) => {
+    const { error } = await supabase
+      .from("households")
+      .update({ staff_user_id: staffId })
+      .eq("id", householdId);
+
+    if (error) throw error;
+  },
+  onSuccess: () => {
+    toast.success("Delivery staff assigned successfully");
+    qc.invalidateQueries({ queryKey: ["owner-dashboard"] });
+  },
+  onError: (e) => toast.error(e.message),
+});
+ 
 
   const pauseMutation = useMutation({
     mutationFn: async ({ id, status }: {
@@ -109,6 +135,7 @@ function OwnerView({ name }: { name: string }) {
   const households = data?.households ?? [];
   const deliveries = data?.deliveries ?? [];
   const customers = data?.customers ?? [];
+  const staff = data?.staff ?? [];
   const active = households.filter((h) => h.status === "active").length;
   const delivered = deliveries.filter((d) => d.status === "delivered");
   const litres = delivered.reduce((sum, d) => sum + Number(d.litres), 0);
@@ -138,6 +165,7 @@ function OwnerView({ name }: { name: string }) {
                 <TableHead>Quantity</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Customer account</TableHead>
+                <TableHead>Delivery staff</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -171,6 +199,44 @@ function OwnerView({ name }: { name: string }) {
                           </SelectContent>
                         </Select>
                         {linked && <p className="mt-1 text-xs text-success">Linked: {linked.email}</p>}
+                      </div>
+                    </TableCell>
+                   
+                   <TableCell>
+                      <div className="min-w-48 flex flex-col gap-2">
+                        <Select
+                          value={staffSelections[h.id] || h.staff_user_id || ""}
+                          onValueChange={(value) =>
+                            setStaffSelections((old) => ({ ...old, [h.id]: value }))
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select staff" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {staff.map((s) => (
+                              <SelectItem key={s.id} value={s.id}>
+                                {s.full_name} ({s.email})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                    
+                        <Button
+                          size="sm"
+                          disabled={
+                            !staffSelections[h.id] ||
+                            assignStaffMutation.isPending
+                          }
+                          onClick={() =>
+                            assignStaffMutation.mutate({
+                              householdId: h.id,
+                              staffId: staffSelections[h.id],
+                            })
+                          }
+                        >
+                          Assign Staff
+                        </Button>
                       </div>
                     </TableCell>
                     <TableCell>
