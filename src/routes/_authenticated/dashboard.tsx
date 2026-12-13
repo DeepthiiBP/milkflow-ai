@@ -31,7 +31,7 @@ function Dashboard() {
   }
 
   if (me.role === "owner") {
-    return <Navigate to="/customer" replace />;
+    return <Navigate to="/owner" replace />;
   }
 
   if (me.role === "staff") {
