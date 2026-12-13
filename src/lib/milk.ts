@@ -9,9 +9,23 @@ export function billAmount(litres: number): number {
 }
 
 /** Today's date in Mysuru (IST) as YYYY-MM-DD. */
+
+/** Today's date in Mysuru (IST) as YYYY-MM-DD. */
 export function todayIST(now: Date = new Date()): string {
-  return now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+
+  const year = parts.find((p) => p.type === "year")?.value;
+  const month = parts.find((p) => p.type === "month")?.value;
+  const day = parts.find((p) => p.type === "day")?.value;
+
+  return `${year}-${month}-${day}`;
 }
+
 
 export function monthKey(date: string): string {
   return date.slice(0, 7);
